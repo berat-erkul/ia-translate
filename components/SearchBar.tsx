@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import SynonymRadial from "./SynonymRadial";
+import SynonymRadial, { type ImageData } from "./SynonymRadial";
 
 interface SynonymResult {
   center: string;
@@ -11,8 +11,22 @@ interface SynonymResult {
 export default function SearchBar() {
   const [query, setQuery] = useState("");
   const [result, setResult] = useState<SynonymResult | null>(null);
+  const [images, setImages] = useState<Record<string, ImageData>>({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  async function fetchImage(word: string): Promise<[string, ImageData]> {
+    try {
+      const res = await fetch(`/api/image?q=${encodeURIComponent(word)}`);
+      if (!res.ok) {
+        return [word, { url: null, alt: `${word} illustration` }];
+      }
+      const data = await res.json();
+      return [word, { url: data.url, alt: data.alt ?? `${word} illustration` }];
+    } catch {
+      return [word, { url: null, alt: `${word} illustration` }];
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -22,6 +36,7 @@ export default function SearchBar() {
     setLoading(true);
     setError("");
     setResult(null);
+    setImages({});
 
     try {
       const res = await fetch(`/api/synonyms?q=${encodeURIComponent(trimmed)}`);
@@ -33,9 +48,14 @@ export default function SearchBar() {
 
       if (data.synonyms.length === 0) {
         setError("No synonyms found. Try a different word.");
-      } else {
-        setResult(data);
+        return;
       }
+
+      setResult(data);
+
+      // Fetch all images in parallel
+      const entries = await Promise.all(data.synonyms.map(fetchImage));
+      setImages(Object.fromEntries(entries));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
@@ -68,7 +88,7 @@ export default function SearchBar() {
 
       {loading && (
         <p className="text-sm text-zinc-500 dark:text-zinc-400 animate-pulse">
-          Searching synonyms…
+          Searching synonyms & images…
         </p>
       )}
 
@@ -77,7 +97,11 @@ export default function SearchBar() {
       )}
 
       {result && (
-        <SynonymRadial center={result.center} synonyms={result.synonyms} />
+        <SynonymRadial
+          center={result.center}
+          synonyms={result.synonyms}
+          images={images}
+        />
       )}
     </div>
   );
