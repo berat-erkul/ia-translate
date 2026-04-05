@@ -14,7 +14,22 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Synonym Visual Vocabulary",
-  description: "Search a word, see synonyms with images to boost your memory",
+  description:
+    "Search an English word and discover synonyms arranged in a visual circle, each paired with an image to help it stick in your memory.",
+  openGraph: {
+    title: "Synonym Visual Vocabulary",
+    description:
+      "Search a word, see synonyms with images to boost your memory.",
+    type: "website",
+    locale: "en_US",
+    siteName: "Synonym Visual Vocabulary",
+  },
+  twitter: {
+    card: "summary",
+    title: "Synonym Visual Vocabulary",
+    description:
+      "Search a word, see synonyms with images to boost your memory.",
+  },
 };
 
 export default function RootLayout({

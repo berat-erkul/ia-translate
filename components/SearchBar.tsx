@@ -67,34 +67,44 @@ export default function SearchBar() {
     <div className="flex w-full flex-col items-center gap-8">
       <form
         onSubmit={handleSubmit}
+        role="search"
         className="flex w-full max-w-xl items-center gap-3"
       >
+        <label htmlFor="word-search" className="sr-only">
+          Search for an English word
+        </label>
         <input
+          id="word-search"
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Enter an English word..."
-          aria-label="Search for a word"
+          autoComplete="off"
           className="flex-1 rounded-xl border border-zinc-300 bg-white px-5 py-3 text-lg text-zinc-900 shadow-sm outline-none transition-all placeholder:text-zinc-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-indigo-400 dark:focus:ring-indigo-400/20"
         />
         <button
           type="submit"
           disabled={loading}
+          aria-label={loading ? "Searching…" : "Search"}
           className="rounded-xl bg-indigo-600 px-6 py-3 text-lg font-medium text-white shadow-sm transition-colors hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 disabled:opacity-50 dark:bg-indigo-500 dark:hover:bg-indigo-600"
         >
-          {loading ? "..." : "Search"}
+          {loading ? "…" : "Search"}
         </button>
       </form>
 
-      {loading && (
-        <p className="text-sm text-zinc-500 dark:text-zinc-400 animate-pulse">
-          Searching synonyms & images…
-        </p>
-      )}
+      <div aria-live="polite" aria-atomic="true" className="min-h-[1.5rem] text-center">
+        {loading && (
+          <p className="text-sm text-zinc-500 dark:text-zinc-400 animate-pulse">
+            Finding synonyms and images — hang tight…
+          </p>
+        )}
 
-      {error && (
-        <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
-      )}
+        {error && (
+          <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+            {error}
+          </p>
+        )}
+      </div>
 
       {result && (
         <SynonymRadial

@@ -36,8 +36,20 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 |----------|----------|-------------|
 | `PEXELS_API_KEY` | Yes | Free API key from [pexels.com/api](https://www.pexels.com/api/) |
 
+## Production build
+
+```bash
+npm run build   # creates optimised .next output
+npm start       # serves production build on port 3000
+```
+
 ## Deploy to Vercel
 
-1. Connect this repo to [Vercel](https://vercel.com).
-2. Go to **Project → Settings → Environment Variables** and add `PEXELS_API_KEY`.
-3. Every push will auto-deploy. See [vercel.com/docs](https://vercel.com/docs) for details.
+1. Push this repo to GitHub (or GitLab / Bitbucket).
+2. Go to [vercel.com/new](https://vercel.com/new) and click **Import** next to your repo.
+3. Vercel auto-detects Next.js — no build settings to change.
+4. Add the environment variable before deploying:
+   - **Project → Settings → Environment Variables**
+   - Key: `PEXELS_API_KEY` — Value: your Pexels key.
+5. Click **Deploy**. Every push to `main` will auto-deploy.
+6. (Optional) Add a custom domain under **Project → Settings → Domains**.

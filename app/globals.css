@@ -23,3 +23,16 @@ body {
   background: var(--background);
   color: var(--foreground);
 }
+
+/* Responsive radial slot positioning */
+[style*="--x-sm"] {
+  --slot-x: var(--x-sm);
+  --slot-y: var(--y-sm);
+}
+
+@media (min-width: 640px) {
+  [style*="--x-sm"] {
+    --slot-x: var(--x-lg);
+    --slot-y: var(--y-lg);
+  }
+}
