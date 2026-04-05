@@ -4,186 +4,253 @@ Bu dosya, bu repoda çalışan yapay zekâ asistanlarına (Claude, Cursor vb.) y
 
 ## Yeni terminal / yeni Claude oturumu (önemli)
 
-Her **büyük oturumda** (Session 2, Session 3…) genelde **Ctrl+C** ile Claude’u kapatıp **yeni terminal** açıyorsun; önceki sohbet **taşınmaz**. Cursor’daki `@dosya` ile bağlama dayanma.
+Her oturumda **Ctrl+C** ile Claude’u kapatıp **yeni terminal** açıyorsun; önceki sohbet **taşınmaz**. Cursor’daki `@dosya` ile bağlama dayanma.
 
-**Her yeni Claude çalıştırmasında şunu yap:**
+**Her yeni Claude çalıştırmasında:**
 
-1. Terminalde repo köküne gir: `cd .../ai-translate` (kendi yolun).
-2. **İlk kullanıcı mesajında** şunu söyle: *“Önce bu repodaki `CLAUDE.md` dosyasını baştan sona oku.”* (Claude Code dosyayı tool ile okuyabiliyorsa bırak okusun; okuyamıyorsan dosyanın içeriğini yapıştır.)
-3. Sonra ilgili **Session prompt**unu (aşağıdaki blokları) yapıştır.
+1. `cd .../ai-translate` (repo kökü).
+2. İlk mesaj: *“Önce bu repodaki `CLAUDE.md` dosyasını baştan sona oku.”* (Gerekirse dosya içeriğini yapıştır.)
+3. Sonra aşağıdaki ilgili **Session** bloğunu yapıştır.
 
-Aynı Claude oturumu içinde 2–3 takip mesajı gönderebilirsin; **yeni terminal açtıysan** mutlaka tekrar 1–2–3.
+Aynı terminal oturumunda takip mesajları serbest; **yeni terminal = tekrar 1–2–3**.
 
-## İlerleme
+---
 
-| Oturum | Durum | Özet |
-|--------|--------|------|
-| 1 | Tamam | Next.js App Router, SearchBar, tema, README |
-| 2 | Tamam | Datamuse + dairesel 6 kelime UI |
-| 3 | Tamam | Pexels görsel API, `next/image`, dairesel görseller |
-| 4 | Sırada | Cila, a11y, Vercel deploy |
-| 5 | İsteğe bağlı | Önbellek, PWA, analitik |
+## İlerleme (yol haritası)
+
+| Session | Durum | Konu |
+|---------|--------|------|
+| **1** | Tamam | Next.js App Router, SearchBar, tema, README |
+| **2** | Tamam | Datamuse, dairesel 6 kelime, `/api/synonyms` |
+| **3** | Tamam | Pexels, `/api/image`, `next/image`, dairede görseller |
+| **4** | Sırada | **Gemini:** sunucu route, Türkçe açıklama üretimi (şema aşağıda) |
+| **5** | Sırada | **İstemci:** arka plan prefetch, hover/focus açıklama kartı |
+| **6** | Sırada | Cila, a11y, metadata, README + **Vercel** (tüm env’ler) |
+| **7** | İsteğe bağlı | Sunucu/istemci önbellek, rate limit, PWA, TR UI metinleri |
+
+---
 
 ## Ürün özeti
 
-Kullanıcı ortada İngilizce bir kelime arar; etrafında **6 eş anlamlı/yakın anlamlı** kelime dairesel yerleşir; her kelimenin altında **ilgili görsel** gösterilir (Session 3).
+Kullanıcı ortada İngilizce kelime arar; etrafında **6** eş anlamlı/yakın kelime **dairesel** dizilir; altlarında **Pexels** görseli.
 
-## Teknoloji yığını (güncel, önerilen)
+**Session 4–5 sonrası:** Kelime veya görsel üzerine gelindiğinde (veya klavye odağı) boş alanda bir **kutu** açılır; içerik **Türkçe**, **yalnızca Google Gemini** ile üretilir (sunucu route). İlk ekran **beklemez**; açıklamalar **prefetch** ile arka planda yüklenir.
 
-| Katman | Seçim | Not |
-|--------|--------|-----|
-| Framework | **Next.js** (App Router) | Route Handlers, `next/image`, Vercel |
-| Dil | **TypeScript** (strict) | |
-| Stil | **Tailwind CSS** | Projeyle uyumlu sürüm |
-| Dağıtım | **Vercel** | Env: Dashboard → Project → Settings |
-| Paket yöneticisi | **npm** (bu repo) veya pnpm | `package-lock.json` var → npm |
+---
+
+## Teknoloji yığını
+
+| Katman | Seçim |
+|--------|--------|
+| Framework | Next.js (App Router) |
+| Dil | TypeScript (strict) |
+| Stil | Tailwind CSS |
+| Dağıtım | Vercel |
+| Paket | **npm** (`package-lock.json`) |
+
+---
 
 ## Dış servisler
 
-- **Session 2 — Kelimeler:** [Datamuse API](https://www.datamuse.com/api/)  
-  - Örnek: `https://api.datamuse.com/words?rel_syn=word&max=6` (eş anlamlı)  
-  - Yedek veya tamamlayıcı: `ml=` (anlamca benzer), `rel_trg=` vb. — dokümante et.
-- **Session 3 — Görseller:** Unsplash veya Pexels API; anahtar **sadece sunucuda**.
+- **Eş anlamlı:** [Datamuse](https://www.datamuse.com/api/) — `app/api/synonyms`
+- **Görsel:** Pexels — `app/api/image`, `PEXELS_API_KEY`
+- **Açıklama metni:** [Google Gemini](https://ai.google.dev/) — yalnız sunucuda, `GEMINI_API_KEY`
 
-API anahtarları **asla** client bundle’a girmemeli. İstekler `app/api/...` Route Handler üzerinden.
+Anahtarlar **asla** client bundle’da olmaz.
+
+---
+
+## Gemini — zorunlu çıktı yapısı (referans)
+
+Üretilen metin Türkçe olacak ve aşağıdaki **“like” örneğiyle aynı mantıksal düzeni** takip edecek: giriş cümlesi (bağlama göre farklı karşılıklar); **1. 2. 3. …** numaralı maddeler; her maddede kısa başlık (fiil / edat / …), Türkçe karşılıklar; altında **`•` ile İngilizce örnek cümle → ok veya tire ile Türkçe çeviri**; mümkünse ekstra kullanım alanları (ör. sosyal medya); en sonda **özet cümle** (“En temel iki anlam: …” gibi).
+
+**Örnek (birebir şablon referansı — model çıktısı da bu tarzda olmalı):**
+
+```
+"Like" kelimesi bağlama göre farklı Türkçe karşılıklara sahip olabilir:
+1. Fiil (to like): sevmek, hoşlanmak
+• I like this song. → Bu şarkıyı seviyorum / Bu şarkıdan hoşlanıyorum.
+2. Edat / bağlaç (similar to): gibi
+• He runs like a cheetah. → Çita gibi koşuyor.
+3. Örnek vermede: gibi, mesela
+• You should eat more fruit, like apples and oranges. → Elma, portakal gibi daha fazla meyve yemelisin.
+4. Sosyal medyada beğeni: beğeni, beğenmek
+• I got ten likes. → On beğeni aldım.
+En temel iki anlam: "sevmek/hoşlanmak" ve "gibi".
+```
+
+Prompt’ta bu yapı **zorunlu** olarak tarif edilecek; JSON cevap örneği: `{ "word": string, "explanation": string }` (`explanation` düz metin, satır sonları korunur).
+
+---
 
 ## Ortam değişkenleri
 
-`.env.local` (git’e girmez). Session 2 için Datamuse genelde anahtarsız; Session 3 için örn. `PEXELS_API_KEY` veya `UNSPLASH_ACCESS_KEY`.
+- `PEXELS_API_KEY` — Session 3
+- `GEMINI_API_KEY` — Session 4+ (Google AI Studio)
 
-Asistan: `.env` dosyalarını okuma; `env` / `printenv` çalıştırma.
+`.env.local` commit edilmez. `.env.example` sadece isimler.
+
+**Asistan:** `.env` / `.env.local` içeriğini okuma; `env` / `printenv` çalıştırma.
+
+---
 
 ## Kod ilkeleri
 
-1. Sunucuda gizli bilgi; istemci yalnızca UI.
-2. Boş / hata / yavaş ağ için kullanıcı mesajı.
-3. Erişilebilirlik: klavye, odak, anlamlı `alt` (Session 3).
-4. Gereksiz refactor yok; oturum kapsamına sadık kal.
+1. Gizlilik sunucuda; istemci sadece kendi API route’larına istek atar.
+2. Boş sonuç, ağ ve API hatalarında anlaşılır mesaj.
+3. Hover + **klavye** (focus) ile aynı bilgi erişilebilir olsun (Session 5–6).
+4. Oturum kapsamı dışına taşma; gereksiz refactor yok.
 
-## Mevcut dosyalar (Session 1 sonrası)
+---
 
-- `app/layout.tsx`, `app/page.tsx`, `app/globals.css`
-- `components/SearchBar.tsx` — Session 2’de burada veya yeni bileşende sonuç alanı genişletilir
-- `app/api/synonyms/route.ts` — **Session 2’de eklenecek** (GET veya POST; query body/query param)
+## Mevcut kod yapısı (Session 3 sonrası — özet)
 
-## Oturum 2 — Hedef teknik çıktı
+- `app/api/synonyms/route.ts`, `app/api/image/route.ts`
+- `components/SearchBar.tsx`, `components/SynonymRadial.tsx`
+- `next.config.ts` (Pexels remote patterns), `.env.example`, `scripts/verify-pexels-env.cjs`
 
-1. `GET /api/synonyms?q=...` (veya POST): Datamuse’ten en fazla **6** kelime; normalize et, tekrar ve aranan kelimeyi ele.
-2. Yeni bileşen (örn. `SynonymRadial`): merkezde aranan kelime, etrafında 6 slot — **CSS** (`transform: rotate` + child `rotate` tersi) veya SVG; responsive.
-3. `SearchBar` (veya `page`): fetch `/api/synonyms`, loading + error state.
-4. `npm run build` ve `npm run lint` temiz.
+Session 4’te eklenecek örnek: `app/api/word-explain/route.ts` (veya benzer isim).
 
-## Oturum 2 — Yeni terminalde tek seferde (önerilen)
+---
 
-Aşağıdaki bloğu **yeni terminalde** Claude’a yapıştır. İlk satırdaki “CLAUDE.md oku” adımı bu dosyayla aynı oturumda verilir; `@` kullanma.
+## Oturum promptları (yeni terminal = tek blok)
 
-### Session 2 — tam prompt (yapıştır)
+### Her oturumda kullanabileceğin giriş (isteğe bağlı ayrı mesaj)
 
 ```
 Türkçe yanıt ver. Bu repoda önce CLAUDE.md dosyasını baştan sona oku.
-
-Session 2 görevleri (sırayla, tek oturumda bitir):
-
-1) API: app/api/synonyms/route.ts ekle. GET, query q (trim; boşsa 400). Datamuse: önce rel_syn, yetmezse ml ile tamamla. En fazla 6 benzersiz kelime; küçük harf normalize; aranan kelime ve tekrarları çıkar. JSON: { center: string, synonyms: string[] }. Hata için uygun HTTP status ve mesaj. Anahtarsız Datamuse URL kullan.
-
-2) UI: components/SynonymRadial.tsx — ortada center kelime, etrafında 6 slot (dairesel yerleşim, CSS transform veya SVG); kelime yoksa slot placeholder veya gizle. Mobil uyumlu.
-
-3) SearchBar (ve gerekirse page): submit sonrası /api/synonyms?q=... fetch; loading ve error göster; sonucu SynonymRadial’a ver. Mevcut Tailwind/Geist stiline uy.
-
-4) npm run build ve npm run lint çalıştır, hataları düzelt. Kısa özet: dosyalar + örnek test kelimesi.
-```
-
-### Aynı Session 2’yi yarıda bıraktıysan (yeni terminal)
-
-```
-Türkçe yanıt ver. CLAUDE.md dosyasını oku. Session 2’nin kalanını tamamla: git status ve dosyalara bak; eksik API, SynonymRadial veya SearchBar entegrasyonunu bitir; npm run build && npm run lint temiz olsun.
-```
-
-### İsteğe bağlı — sadece aynı Claude oturumu içinde böl
-
-Önceki mesajlar hâlâ açıkken sırayla: (1) sadece API route, (2) SynonymRadial + bağlama, (3) build/lint. **Yeni terminal açtıysan** yukarıdaki “tam prompt” veya “yarıda kaldıysan” bloğunu kullan.
-
----
-
-## Oturum 3 — Görseller (yeni terminalde tek seferde)
-
-### Session 3 — tam prompt (yapıştır)
-
-```
-Türkçe yanıt ver. Önce bu repodaki CLAUDE.md dosyasını baştan sona oku.
-
-Session 3 görevleri:
-
-1) Sunucu: app/api/image/route.ts (veya kelime başına /api/images) — query ile İngilizce kelime al; Pexels veya Unsplash resmi API ile o kelimeye uygun bir görsel URL’si döndür. API anahtarı sadece process.env (ör. PEXELS_API_KEY veya UNSPLASH_ACCESS_KEY); istemciye anahtar sızdırma.
-
-2) .env.example ekle (gerçek anahtar yazma, sadece değişken isimleri). README’de: .env.local oluştur, Vercel’de env ekle.
-
-3) UI: Her eş anlamlı kelimenin altında next/image ile küçük görsel; merkez kelime için isteğe bağlı. Yükleme/hata/boş sonuçta placeholder veya metin. anlamlı alt metin (kelime + “illustration” vb.).
-
-4) Gerekirse istekleri seri yerine makul şekilde topla veya basit cache (opsiyonel); rate limit için kullanıcıya kısa mesaj.
-
-5) npm run build && npm run lint temiz. Özet: env isimleri, test kelimesi.
-```
-
-### Session 3 — yarıda kaldıysan (yeni terminal)
-
-```
-Türkçe yanıt ver. CLAUDE.md oku. Session 3 görsel API + next/image kısmını tamamla; git status ile eksikleri bul; build ve lint geçsin.
 ```
 
 ---
 
-## Oturum 4 — Cila ve Vercel (yeni terminalde tek seferde)
-
-### Session 4 — tam prompt (yapıştır)
+### Session 1 — Tamamlandı (arşiv / sıfırdan repo için)
 
 ```
-Türkçe yanıt ver. Önce CLAUDE.md dosyasını baştan sona oku.
+Türkçe yanıt ver. CLAUDE.md oku.
+
+Session 1: Next.js (App Router) + TypeScript + Tailwind kur. app/layout.tsx, app/page.tsx — orta-üstte arama formu (SearchBar client): input, Search, Enter. Henüz gerçek API yok; submit’te kelimeyi göster veya console. Tema tutarlı, Geist veya benzeri font. README: npm install, dev, build. npm run build && npm run lint temiz.
+```
+
+---
+
+### Session 2 — Tamamlandı (arşiv)
+
+```
+Türkçe yanıt ver. CLAUDE.md oku.
+
+Session 2: GET app/api/synonyms?q= — Datamuse rel_syn, gerekirse ml; max 6 benzersiz kelime; JSON { center, synonyms }. components/SynonymRadial.tsx — merkez + 6 slot dairesel. SearchBar entegrasyonu, loading/error. npm run build && npm run lint.
+```
+
+---
+
+### Session 3 — Tamamlandı (arşiv)
+
+```
+Türkçe yanıt ver. CLAUDE.md oku.
+
+Session 3: GET app/api/image?q= — Pexels, anahtar env’den. next.config images remotePatterns. SynonymRadial’da kelime altı next/image. .env.example + README. npm run build && npm run lint.
+```
+
+---
+
+### Session 4 — Gemini: sunucu API (yeni terminal)
+
+```
+Türkçe yanıt ver. CLAUDE.md dosyasını baştan sona oku; özellikle "Gemini — zorunlu çıktı yapısı" bölümündeki örnek düzeni.
 
 Session 4 görevleri:
 
-1) UX: mobilde daire düzeni taşmasın; hafif geçiş (transition) abartısız. Loading/error metinleri kullanıcı dostu.
+1) `@google/generative-ai` paketini ekle (veya resmi REST; tercih SDK).
 
-2) Erişilebilirlik: odak sırası, aria-label, klavye ile arama; görsellerde anlamlı alt.
+2) app/api/word-explain/route.ts (isim tutarlı olsun): GET, query `word` zorunlu (trim; boşsa 400). İsteğe bağlı `contextCenter` — arama merkez kelimesi (prompt’ta bağlam için kullan).
 
-3) SEO/metadata: app/layout.tsx veya page’de title, description; Open Graph basit.
+3) process.env.GEMINI_API_KEY yoksa 503 ve anlaşılır JSON hata.
 
-4) README: GitHub → Vercel Import adımları, gerekli env değişkenleri listesi, production build komutu.
+4) Gemini’ye gönderilen sistem/kullanıcı talimatları: çıktı **yalnızca Türkçe**; CLAUDE.md’deki "like" örneğiyle **aynı yapı**: giriş paragrafı; numaralı maddeler (1. 2. …); her maddede anlam türü + Türkçe karşılıklar; altında • ile İngilizce örnek → Türkçe çeviri; gerekiyorsa ekstra kullanım; sonda kısa özet cümle. Başlıkta İngilizce kelime tırnak içinde.
 
-5) npm run build && npm run lint. Kısa deploy checklist özeti.
+5) Yanıt JSON: { "word": string, "explanation": string } — explanation üretilen düz metin (markdown değil, düz satırlar).
+
+6) .env.example ve README’ye GEMINI_API_KEY satırı ekle (değer yazma).
+
+7) npm run build && npm run lint temiz. Kısa özet.
 ```
 
-### Session 4 — yarıda kaldıysan (yeni terminal)
+**Session 4 — yarıda kaldıysan (yeni terminal)**
 
 ```
-Türkçe yanıt ver. CLAUDE.md oku. Session 4 kalanını bitir: a11y, metadata, README/Vercel, build/lint.
+Türkçe yanıt ver. CLAUDE.md oku. Session 4 word-explain + Gemini entegrasyonunun kalanını bitir; GEMINI_API_KEY dokümantasyonu; build && lint.
 ```
 
 ---
 
-## Oturum 5 — İsteğe bağlı (yeni terminalde)
-
-### Session 5 — tam prompt (yapıştır)
+### Session 5 — Prefetch + hover/focus kartı (yeni terminal)
 
 ```
-Türkçe yanıt ver. Önce CLAUDE.md dosyasını oku.
+Türkçe yanıt ver. CLAUDE.md dosyasını baştan sona oku.
 
-Session 5 (isteğe bağlı iyileştirmeler — hepsini veya bir kısmını seç):
+Session 5 görevleri:
 
-- Aynı kelime için kısa süreli önbellek (memory veya basit Map; üretimde dikkat).
-- Basit rate limiting mesajı / istek sayacı UI’da.
-- PWA manifest veya “Add to Home” için minimal dokunuş (scope küçük tut).
-- Türkçe arayüz metinleri (i18n ağır olmadan) veya analytics hook placeholder.
+1) Synonym + görseller kullanıcıya gösterildikten sonra **beklemeden** (requestIdleCallback veya setTimeout(0) benzeri) her eş anlamlı kelime için paralel olarak GET /api/word-explain?word=...&contextCenter=... isteği başlat. Merkez kelimeyi contextCenter olarak geç.
 
-Değişiklikleri README’de not et. npm run build && npm run lint.
+2) İstemci tarafında kelime → { loading | text | error } cache (Map). Tekrar istek atma.
+
+3) SynonymRadial (veya küçük alt bileşen): kelime metni ve görsel alanı **mouse enter/leave** ve **focus-within/blur** ile aynı açıklama kutusunu tetiklesin. Kutu, dairenin altında veya yan boş alanda sabit/akıllı konumlu; taşmayı önle; mobil uyumlu; kısa gecikme (debounce) opsiyonel.
+
+4) Hover/focus’ta: hazırsa explanation metnini göster (satır kırılımları koru, whitespace-pre-wrap veya benzeri); yükleniyorsa kısa Türkçe “Yükleniyor…”; hatada kısa mesaj.
+
+5) npm run build && npm run lint. Özet.
+```
+
+**Session 5 — yarıda kaldıysan (yeni terminal)**
+
+```
+Türkçe yanıt ver. CLAUDE.md oku. Session 5 prefetch + açıklama paneli + SynonymRadial/SearchBar bağlantısını tamamla; build && lint.
+```
+
+---
+
+### Session 6 — Cila, a11y, metadata, Vercel dokümantasyonu (yeni terminal)
+
+```
+Türkçe yanıt ver. CLAUDE.md dosyasını baştan sona oku.
+
+Session 6 görevleri:
+
+1) Açıklama kutusu ve arama için erişilebilirlik: odak halkası, uygun aria, klavye ile kullanılabilirlik; prefers-reduced-motion’a saygı (animasyon varsa).
+
+2) UX: mobilde daire + panel düzeni; loading/error metinleri sade Türkçe veya mevcut dil ile tutarlı.
+
+3) app/layout.tsx ve/veya page: title, description, basit Open Graph.
+
+4) README: GitHub → Vercel import; production build; **tüm** env listesi: PEXELS_API_KEY, GEMINI_API_KEY; .env.local örneği (değersiz).
+
+5) npm run build && npm run lint. Deploy checklist özeti.
+```
+
+**Session 6 — yarıda kaldıysan (yeni terminal)**
+
+```
+Türkçe yanıt ver. CLAUDE.md oku. Session 6 a11y, metadata, README/Vercel kısmını tamamla; build && lint.
+```
+
+---
+
+### Session 7 — İsteğe bağlı (yeni terminal)
+
+```
+Türkçe yanıt ver. CLAUDE.md oku.
+
+Session 7 (seçerek uygula): Gemini/Pexels için sunucu tarafı kısa TTL önbellek; basit rate limit veya kullanıcıya limit mesajı; PWA manifest (minimal); arayüz metinlerini Türkçeleştirme; analytics placeholder. README’de not. npm run build && npm run lint.
 ```
 
 ---
 
 ## Vercel
 
-[vercel.com/docs](https://vercel.com/docs) — Import Git repo, env değişkenleri, deploy.
+[vercel.com/docs](https://vercel.com/docs) — Projeyi bağla; **Environment Variables** içine `PEXELS_API_KEY` ve `GEMINI_API_KEY` ekle.
+
+---
 
 ## Dil
 
-Kullanıcı Türkçe konuşuyorsa açıklamalar Türkçe; kod ve commit mesajları repo dilinde tutarlı olsun (İngilizce veya Türkçe).
+Kullanıcı Türkçe konuşuyorsa açıklamalar Türkçe; kod yorumları ve commit mesajları repoda tutarlı bir dilde (tercihen İngilizce veya Türkçe) kalsın.

@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import SynonymRadial, { type ImageData } from "./SynonymRadial";
+import { useState, useRef, useCallback } from "react";
+import SynonymRadial, { type ImageData, type ExplanationEntry } from "./SynonymRadial";
 
 interface SynonymResult {
   center: string;
@@ -12,8 +12,10 @@ export default function SearchBar() {
   const [query, setQuery] = useState("");
   const [result, setResult] = useState<SynonymResult | null>(null);
   const [images, setImages] = useState<Record<string, ImageData>>({});
+  const [explanations, setExplanations] = useState<Record<string, ExplanationEntry>>({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const explanationCache = useRef<Map<string, ExplanationEntry>>(new Map());
 
   async function fetchImage(word: string): Promise<[string, ImageData]> {
     try {
@@ -28,6 +30,29 @@ export default function SearchBar() {
     }
   }
 
+  const prefetchExplanations = useCallback((synonyms: string[], center: string) => {
+    for (const word of synonyms) {
+      if (explanationCache.current.has(word)) continue;
+
+      explanationCache.current.set(word, { status: "loading" });
+      setExplanations((prev) => ({ ...prev, [word]: { status: "loading" } }));
+
+      fetch(`/api/word-explain?word=${encodeURIComponent(word)}&contextCenter=${encodeURIComponent(center)}`)
+        .then(async (res) => {
+          if (!res.ok) throw new Error(`Status ${res.status}`);
+          const data = await res.json();
+          const entry: ExplanationEntry = { status: "done", text: data.explanation };
+          explanationCache.current.set(word, entry);
+          setExplanations((prev) => ({ ...prev, [word]: entry }));
+        })
+        .catch(() => {
+          const entry: ExplanationEntry = { status: "error" };
+          explanationCache.current.set(word, entry);
+          setExplanations((prev) => ({ ...prev, [word]: entry }));
+        });
+    }
+  }, []);
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const trimmed = query.trim();
@@ -37,6 +62,8 @@ export default function SearchBar() {
     setError("");
     setResult(null);
     setImages({});
+    setExplanations({});
+    explanationCache.current.clear();
 
     try {
       const res = await fetch(`/api/synonyms?q=${encodeURIComponent(trimmed)}`);
@@ -53,9 +80,12 @@ export default function SearchBar() {
 
       setResult(data);
 
-      // Fetch all images in parallel
+      // Fetch images in parallel
       const entries = await Promise.all(data.synonyms.map(fetchImage));
       setImages(Object.fromEntries(entries));
+
+      // Prefetch explanations in background after images are shown
+      setTimeout(() => prefetchExplanations(data.synonyms, data.center), 0);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
@@ -111,6 +141,7 @@ export default function SearchBar() {
           center={result.center}
           synonyms={result.synonyms}
           images={images}
+          explanations={explanations}
         />
       )}
     </div>

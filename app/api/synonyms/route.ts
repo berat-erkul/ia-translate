@@ -19,7 +19,9 @@ export async function GET(request: NextRequest) {
 
   try {
     // First try rel_syn (strict synonyms)
-    const synRes = await fetch(`${DATAMUSE_BASE}?rel_syn=${encodeURIComponent(q)}&max=10`);
+    const synRes = await fetch(`${DATAMUSE_BASE}?rel_syn=${encodeURIComponent(q)}&max=10`, {
+      signal: AbortSignal.timeout(8000),
+    });
     if (!synRes.ok) throw new Error(`Datamuse rel_syn failed: ${synRes.status}`);
     const synData: DatamuseWord[] = await synRes.json();
 
@@ -27,7 +29,9 @@ export async function GET(request: NextRequest) {
 
     // If not enough, supplement with ml (means like)
     if (words.length < 6) {
-      const mlRes = await fetch(`${DATAMUSE_BASE}?ml=${encodeURIComponent(q)}&max=15`);
+      const mlRes = await fetch(`${DATAMUSE_BASE}?ml=${encodeURIComponent(q)}&max=15`, {
+        signal: AbortSignal.timeout(8000),
+      });
       if (!mlRes.ok) throw new Error(`Datamuse ml failed: ${mlRes.status}`);
       const mlData: DatamuseWord[] = await mlRes.json();
 
